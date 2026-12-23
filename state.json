@@ -9,7 +9,8 @@
       "hexed": 1797985410.1655138,
       "wala-kan-ala-el-bal-arabic": 1797985410.1655138,
       "matloub-3a2eleyain-arabic": 1797985410.1655138,
-      "avengers-doomsday": 1797985410.1655138
+      "avengers-doomsday": 1797985410.1655138,
+      "jumanji-open-world": 1798030939.5403266
     },
     "Scene CFC": {
       "avengers-doomsday-infinity-vision-sx-4dx": 1797985410.1655138,
@@ -58,9 +59,35 @@
         "dune-part-three",
         "hadoota-arabic",
         "hexed",
+        "jumanji-open-world",
         "lela-bazit-khalis-arabic",
         "matloub-3a2eleyain-arabic",
         "wala-kan-ala-el-bal-arabic"
+      ],
+      "2026-12-25": [
+        "avengers-doomsday-infinity-vision",
+        "dune-part-three",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "lela-bazit-khalis-arabic",
+        "matloub-3a2eleyain-arabic",
+        "wala-kan-ala-el-bal-arabic"
+      ],
+      "2026-12-26": [
+        "dune-part-three"
+      ],
+      "2026-12-27": [
+        "dune-part-three"
+      ],
+      "2026-12-28": [
+        "dune-part-three"
+      ],
+      "2026-12-29": [
+        "dune-part-three"
+      ],
+      "2026-12-30": [
+        "dune-part-three"
       ]
     },
     "Scene CFC": {
