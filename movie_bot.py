@@ -1,11 +1,12 @@
-"""Telegram alert for every new movie that opens for booking.
+"""Telegram alerts for every new movie, and every new day, that opens for booking.
 
-Watches VOX Cinemas Egypt, Scene Cinemas CFC and Scene Cinemas District 5.
+Watches VOX City Centre Almaza, Scene Cinemas CFC and Scene Cinemas District 5.
 Needs only Python 3.9+ (nothing to pip install).
 
     python movie_bot.py setup         connect your Telegram bot (do this first)
     python movie_bot.py demo          prove it works: sends one sample per cinema
     python movie_bot.py check         check the cinemas once
+    python movie_bot.py all           send every movie that is open right now
     python movie_bot.py install       check automatically every 10 minutes (Windows)
     python movie_bot.py uninstall     stop the automatic checks
 
@@ -24,7 +25,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 # ---------------------------------------------------------------- settings ---
@@ -35,13 +36,14 @@ WARN_AFTER_FAILURES = 12    # failed checks in a row before you are warned
 FORGET_AFTER_DAYS = 30      # a movie gone this long pings again if it comes back
 
 VOX = "https://egy.voxcinemas.com"
+VOX_BRANCH = "City Centre Almaza"   # the only VOX branch to watch, as spelled on the site
 SCENE = "https://scenecinemas.com/english"
 
 # ------------------------------------------------------------------- files ---
 
 HERE = Path(__file__).resolve().parent
 CONFIG_FILE = HERE / "config.json"   # holds your bot token: keep it private
-STATE_FILE = HERE / "state.json"     # remembers which movies you already know about
+STATE_FILE = HERE / "state.json"     # remembers which movies and days you already know about
 LOG_FILE = HERE / "bot.log"
 TASK_NAME = "MovieBookingBot"
 
@@ -96,48 +98,77 @@ def fetch(url):
     raise RuntimeError(f"too many redirects at {url}")
 
 
-# Each cinema check below takes the set of movies you already know about and returns
-#   (every movie id on its pages right now, [details of each NEW movie open for booking])
+def cairo_today():
+    return datetime.now(timezone(timedelta(hours=2))).date()
+
+
+def nice_day(iso):
+    return f"{date.fromisoformat(iso):%a %d %b %Y}"
+
+
+# Each cinema check below returns one entry per movie that can be booked right now:
+#   id, title, cinema, places {branch: showings}, first_day (text), url, and
+#   days {"2026-12-30": showings, or None when the site doesn't say how many}
 
 # --------------------------------------------------------------------- VOX ---
 
-def check_vox(known):
-    films = {}
+def check_vox():
+    slugs = {}
     for page in ("whatson", "comingsoon"):
         text = fetch(f"{VOX}/movies/{page}") or ""
         cards = re.findall(r'data-slug="([^"]+)"[^>]*?data-title="([^"]*)"', text)
         if not cards:
             raise RuntimeError(f"no movies found on the VOX '{page}' page; its layout may have changed")
+        if VOX_BRANCH not in text:
+            raise RuntimeError(f"VOX no longer mentions '{VOX_BRANCH}'; it may have been renamed")
         for slug, title in cards:
             # Coming-soon movies count only once they have a link to showtimes.
             if page == "whatson" or f"/movies/{slug}#showtimes" in text:
-                films[slug] = html.unescape(title)
+                slugs[slug] = html.unescape(title)
 
-    new = []
-    for slug, title in films.items():
-        if slug not in known:
-            url = f"{VOX}/movies/{slug}"
-            places, first_day = parse_vox_film(fetch(url) or "")
-            if places:
-                new.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
-                            "places": places, "first_day": first_day, "url": url + "#showtimes"})
-    return set(films), new
+    films = []
+    for slug, title in slugs.items():
+        url = f"{VOX}/movies/{slug}"
+        text = fetch(url) or ""
+        shows = vox_branch_shows(text)
+        if shows:
+            first_day, days = vox_days(text)
+            films.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
+                          "places": {VOX_BRANCH: shows}, "first_day": first_day,
+                          "days": dict.fromkeys(days), "url": url + "#showtimes"})
+    return films
 
 
-def parse_vox_film(text):
-    """Return ({branch: number of bookable showings}, first bookable day)."""
+def vox_branch_shows(text):
+    """Count the bookable showings at our branch on a movie's first day."""
     def count(part):
         return len(set(re.findall(r'/booking/([\w-]+)"', part)))
 
-    places = {}
     # Each branch is a heading followed by its booking links.
-    for block in text.split('<h3 class="highlight">')[1:]:
-        if count(block):
-            places[html.unescape(block.split("<", 1)[0]).strip()] = count(block)
-    if not places and count(text):
-        places["Egypt"] = count(text)
-    day = re.search(r'class="date-filter".*?<li>\s*<(?:span|a)[^>]*>([^<]+)<', text, re.S)
-    return places, html.unescape(day.group(1)).strip() if day else ""
+    branches = {html.unescape(part.split("<", 1)[0]).strip(): count(part)
+                for part in text.split('<h3 class="highlight">')[1:]}
+    if count(text) and not any(branches.values()):
+        raise RuntimeError("VOX booking links found, but not their branch; its layout may have changed")
+    return branches.get(VOX_BRANCH, 0)
+
+
+def vox_days(text):
+    """Return (first day as shown on the page, all bookable dates except today)."""
+    nav = re.search(r'class="date-filter".*?</nav>', text, re.S)
+    nav = html.unescape(nav.group(0)) if nav else ""
+    days = {f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in re.findall(r"[?&]d=(\d{8})", nav)}
+    # The first day is plain text rather than a link: "Today", "Tomorrow" or "Tue 29 Dec".
+    first = re.search(r"<span>\s*([^<]+?)\s*</span>", nav)
+    first = first.group(1) if first else ""
+    today = cairo_today()
+    if first == "Tomorrow":
+        days.add((today + timedelta(days=1)).isoformat())
+    elif re.fullmatch(r"\w{3} \d{1,2} \w{3}", first):
+        day = datetime.strptime(f"{first[4:]} {today.year}", "%d %b %Y").date()
+        if day < today - timedelta(days=30):   # already next year
+            day = day.replace(year=today.year + 1)
+        days.add(day.isoformat())
+    return first, sorted(days)
 
 
 # ------------------------------------------------------------------- Scene ---
@@ -160,38 +191,41 @@ def scene_shows(film):
     return {day: count for day, count in counts.items() if count}
 
 
-def check_scene(branch, known):
+def check_scene(branch):
     program = scene_program(fetch(f"{SCENE}/{branch}"))
     if not program.get("films"):
         raise RuntimeError("the Scene page lists no movies at all; its layout may have changed")
-    films = {}
+    listed = {}
     for film in program["films"] + [b["movie"] for b in program.get("banners") or [] if b.get("movie")]:
-        films.setdefault(film["slug"], film)
+        listed.setdefault(film["slug"], film)
 
-    new = []
-    for slug, film in films.items():
-        if slug in known:
-            continue
+    films = []
+    for slug, film in listed.items():
         url = f"{SCENE}/{branch}/movie-details/{slug}.html"
-        shows = scene_shows(film)
-        if not shows:
+        days = scene_shows(film)
+        if film.get("preOrder") or not days:
             # The home page only covers the next 7 days. A movie's own page starts at
             # its first bookable day, so early pre-bookings show up there instead.
             text = fetch(url)
             own = scene_program(text).get("film") if text else None
             if own and own.get("slug") == slug:
-                shows = scene_shows(own)
-        if shows:
-            new.append({"id": slug, "title": film.get("titleEn") or film["title"],
-                        "cinema": "Scene Cinemas", "places": {program["branchName"]: sum(shows.values())},
-                        "first_day": f"{datetime.fromisoformat(min(shows)):%a %d %b %Y}", "url": url})
-    return set(films), new
+                days.update(scene_shows(own))
+        if days:
+            films.append({"id": slug, "title": film.get("titleEn") or film["title"],
+                          "cinema": "Scene Cinemas", "places": {program["branchName"]: sum(days.values())},
+                          "first_day": nice_day(min(days)), "days": days, "url": url})
+    return films
 
 
 CHECKS = {
-    "VOX Cinemas Egypt": check_vox,
-    "Scene CFC": lambda known: check_scene("cfc", known),
-    "Scene District 5": lambda known: check_scene("d5", known),
+    "VOX Almaza": check_vox,
+    "Scene CFC": lambda: check_scene("cfc"),
+    "Scene District 5": lambda: check_scene("d5"),
+}
+PAGES = {
+    "VOX Almaza": f"{VOX}/showtimes",
+    "Scene CFC": f"{SCENE}/cfc#showtimes",
+    "Scene District 5": f"{SCENE}/d5#showtimes",
 }
 
 
@@ -221,6 +255,36 @@ def describe(film):
     if film["first_day"]:
         lines.append(f"📅 First day: {film['first_day']}")
     return "\n".join(lines + ["", film["url"]])
+
+
+def new_days(films, known_days, new_ids):
+    """Yield (day, whether the whole day is new, movies to announce) for each day with news.
+
+    known_days is {day: [movie ids]}; new_ids are movies that just got their own alert.
+    """
+    by_day = {}
+    for film in films:
+        for day in film["days"]:
+            by_day.setdefault(day, []).append(film)
+    for day in sorted(by_day):
+        if day < cairo_today().isoformat():
+            continue
+        whole = day not in known_days
+        # A new day lists every movie on it; otherwise only the movies added to it.
+        listed = by_day[day] if whole else [
+            f for f in by_day[day] if f["id"] not in known_days[day] and f["id"] not in new_ids]
+        # A day that only has just-announced movies on it needs no second message.
+        yield day, whole, listed if any(f["id"] not in new_ids for f in listed) else []
+
+
+def describe_day(name, day, whole, films):
+    lines = ["📅 NEW DAY OPEN" if whole else "➕ MORE MOVIES ADDED", nice_day(day), name, ""]
+    for film in films:
+        count = film["days"][day]
+        lines.append(f"🎬 {film['title']}" + (f" ({count} showing{'s' * (count != 1)})" if count else ""))
+    if name == "VOX Almaza":
+        lines += ["", "VOX lists later days for all its branches together, so check Almaza has the time you want."]
+    return "\n".join(lines + ["", PAGES[name]])
 
 
 # ---------------------------------------------------------------- commands ---
@@ -271,19 +335,38 @@ def cmd_setup():
     print(f"Connected to {chats[-1].get('first_name', 'you')}. Check Telegram for a test message.")
 
 
-def cmd_check():
+def cmd_all():
+    """Forget what was already sent, so every movie that is open now is sent again."""
+    cmd_check(resend=True)
+
+
+def cmd_check(resend=False):
     config = need_config()
     state = load_json(STATE_FILE, {})
+    if resend:
+        state["seen"], state["days"] = {name: {} for name in CHECKS}, {}
     seen = state.setdefault("seen", {})          # {cinema: {movie id: last time it was there}}
+    all_days = state.setdefault("days", {})      # {cinema: {day: [movie ids]}}
     failures = state.setdefault("failures", {})
+    for old in (seen, all_days, failures):       # drop cinemas that are no longer watched
+        for name in set(old) - set(CHECKS):
+            del old[name]
     now = time.time()
     started = []
 
-    for name, check in CHECKS.items():
-        first_run = name not in seen
-        known = dict(seen.get(name, {}))
+    def try_send(name, what, text):
         try:
-            present, new = check(set(known))
+            send(config, text)
+        except Exception as error:  # not remembered, so it is retried next time
+            log(f"{name}: {what} is open but the message failed: {error}")
+            return False
+        log(f"{name}: told you about {what}")
+        time.sleep(1)  # Telegram allows about one message a second
+        return True
+
+    for name, check in CHECKS.items():
+        try:
+            films = check()
         except Exception as error:  # one broken site must not stop the others
             failures[name] = failures.get(name, 0) + 1
             log(f"{name}: check failed ({failures[name]} in a row): {error}")
@@ -296,31 +379,36 @@ def cmd_check():
                     log(f"could not send warning: {send_error}")
             continue
         failures[name] = 0
+        ids = {film["id"] for film in films}
 
-        # Refreshed once a day at most, so the saved file rarely changes (GitHub stores each change).
-        known = {slug: now if slug in present and now - last > 86400 else last
-                 for slug, last in known.items()}
-        known = {slug: last for slug, last in known.items() if now - last < FORGET_AFTER_DAYS * 86400}
-        if first_run:
+        # New movies.
+        if name not in seen:
             # Already open when you started: remember these without a ping for each.
-            known.update({film["id"]: now for film in new})
-            started.append(f"• {name}: {len(new)} movies already open")
-            log(f"{name}: first check, {len(new)} movies already open")
-        else:
-            pinged = 0
-            for film in new:
-                try:
-                    send(config, describe(film))
-                except Exception as error:  # not remembered, so it is retried next time
-                    log(f"{name}: {film['title']} is open but the message failed: {error}")
-                    continue
-                pinged += 1
-                known[film["id"]] = now
-                seen[name] = known
-                save_json(STATE_FILE, state)
-                log(f"{name}: pinged you about {film['title']}")
-            log(f"{name}: OK, {len(present)} movies, {pinged} new")
+            seen[name] = dict.fromkeys(sorted(ids), now)
+            started.append(f"• {name}: {len(films)} movies already open")
+        # Refreshed once a day at most, so the saved file rarely changes (GitHub stores each change).
+        known = {slug: now if slug in ids and now - last > 86400 else last
+                 for slug, last in seen[name].items()}
+        known = {slug: last for slug, last in known.items() if now - last < FORGET_AFTER_DAYS * 86400}
         seen[name] = known
+        new_ids = ids - set(known)
+        for film in films:
+            if film["id"] in new_ids and try_send(name, film["title"], describe(film)):
+                known[film["id"]] = now
+                save_json(STATE_FILE, state)
+
+        # New days.
+        first_look = name not in all_days
+        days = {day: known_ids for day, known_ids in all_days.get(name, {}).items()
+                if day >= cairo_today().isoformat()}
+        all_days[name] = days
+        for day, whole, listed in new_days(films, days, new_ids):
+            if listed and not first_look and not try_send(
+                    name, nice_day(day), describe_day(name, day, whole, listed)):
+                continue
+            days[day] = sorted(set(days.get(day, [])) | {f["id"] for f in films if day in f["days"]})
+            save_json(STATE_FILE, state)
+        log(f"{name}: OK, {len(films)} movies open, {len(new_ids)} new")
 
     message = silent = None
     if started:
@@ -337,24 +425,31 @@ def cmd_check():
 
 
 def cmd_demo():
-    """Run the real detection and show one open movie per cinema. Saves nothing."""
+    """Run the real detection and send samples. Saves nothing."""
     config = load_config()
     broken = []
+
+    def show(text):
+        text = "(This is only a test)\n" + text
+        print("\nSample message:\n" + text)
+        if config:
+            send(config, text)
+
     for name, check in CHECKS.items():
         try:
-            _, films = check(set())
+            films = check()
         except Exception as error:
             broken.append(name)
             print(f"\n=== {name}: COULD NOT READ IT: {error}")
             continue
         print(f"\n=== {name}: {len(films)} movies open for booking")
         for film in films:
-            print(f"  - {film['title']}  ({film['first_day']}, {sum(film['places'].values())} showings)")
+            print(f"  - {film['title']}  (first day: {film['first_day']}; {len(film['days'])} days)")
         if films:
-            sample = "(This is only a test)\n" + describe(films[-1])
-            print("\nSample message:\n" + sample)
-            if config:
-                send(config, sample)
+            show(describe(films[-1]))
+        days = list(new_days(films, {}, set()))
+        if days:
+            show(describe_day(name, *days[-1]))
     print("\nSamples sent to Telegram too." if config else "\n(Run setup to get these in Telegram.)")
     if broken:
         sys.exit(f"Could not read: {', '.join(broken)}")
@@ -403,7 +498,7 @@ def main():
     if sys.stdout and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     command = sys.argv[1] if len(sys.argv) == 2 else "help"
-    if command in ("setup", "demo", "check", "install", "uninstall"):
+    if command in ("setup", "demo", "check", "all", "install", "uninstall"):
         globals()[f"cmd_{command}"]()
     else:
         print(__doc__)
