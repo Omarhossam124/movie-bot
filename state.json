@@ -1,51 +1,225 @@
 {
   "seen": {
-    "VOX Cinemas Egypt": {
-      "avengers-doomsday-infinity-vision": 1797984900.351535,
-      "dune-part-three": 1797984900.351535,
-      "hadoota-arabic": 1797984900.351535,
-      "lela-bazit-khalis-arabic": 1797984900.351535,
-      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
-      "hexed": 1797984900.351535,
-      "the-cat-in-the-hat": 1797984900.351535,
-      "wala-kan-ala-el-bal-arabic": 1797984900.351535,
-      "matloub-3a2eleyain-arabic": 1797984900.351535,
-      "avengers-doomsday": 1797984900.351535,
-      "bts-world-tour-arirang-in-jakarta-live-viewing": 1797984900.351535
+    "VOX Almaza": {
+      "avengers-doomsday-infinity-vision": 1797985410.1655138,
+      "dune-part-three": 1797985410.1655138,
+      "hadoota-arabic": 1797985410.1655138,
+      "lela-bazit-khalis-arabic": 1797985410.1655138,
+      "the-hunger-games-sunrise-on-the-reaping": 1797985410.1655138,
+      "hexed": 1797985410.1655138,
+      "wala-kan-ala-el-bal-arabic": 1797985410.1655138,
+      "matloub-3a2eleyain-arabic": 1797985410.1655138,
+      "avengers-doomsday": 1797985410.1655138
     },
     "Scene CFC": {
-      "avengers-doomsday-infinity-vision-sx-4dx": 1797984900.351535,
-      "dune-part-three": 1797984900.351535,
-      "jumanji-open-world": 1797984900.351535,
-      "hadoota-arabic": 1797984900.351535,
-      "focker-in-law": 1797984900.351535,
-      "matloub-aelyan": 1797984900.351535,
-      "ebenezer": 1797984900.351535,
-      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
-      "bury-the-devil": 1797984900.351535,
-      "grin": 1797984900.351535,
-      "hexed": 1797984900.351535,
-      "the-cat-in-the-hat-arabic": 1797984900.351535,
-      "wala-kan-ala-albal": 1797984900.351535
+      "avengers-doomsday-infinity-vision-sx-4dx": 1797985410.1655138,
+      "dune-part-three": 1797985410.1655138,
+      "jumanji-open-world": 1797985410.1655138,
+      "focker-in-law": 1797985410.1655138,
+      "ebenezer": 1797985410.1655138,
+      "the-angry-birds-movie-3": 1797985410.1655138,
+      "the-angry-birds-movie-3-arabic": 1797985410.1655138,
+      "hadoota-arabic": 1797985410.1655138,
+      "bury-the-devil": 1797985410.1655138,
+      "matloub-aelyan": 1797985410.1655138,
+      "the-hunger-games-sunrise-on-the-reaping": 1797985410.1655138,
+      "grin": 1797985410.1655138,
+      "hexed": 1797985410.1655138,
+      "the-cat-in-the-hat-arabic": 1797985410.1655138,
+      "wala-kan-ala-albal": 1797985410.1655138
     },
     "Scene District 5": {
-      "avengers-doomsday-infinity-vision-sx-4dx": 1797984900.351535,
-      "hadoota-arabic": 1797984900.351535,
-      "dune-part-three": 1797984900.351535,
-      "jumanji-open-world": 1797984900.351535,
-      "the-angry-birds-movie-3": 1797984900.351535,
-      "hexed": 1797984900.351535,
-      "guest-no-11": 1797984900.351535,
-      "matloub-aelyan": 1797984900.351535,
-      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
-      "focker-in-law": 1797984900.351535,
-      "wala-kan-ala-albal": 1797984900.351535
+      "avengers-doomsday-infinity-vision-sx-4dx": 1797985410.1655138,
+      "hadoota-arabic": 1797985410.1655138,
+      "dune-part-three": 1797985410.1655138,
+      "jumanji-open-world": 1797985410.1655138,
+      "the-angry-birds-movie-3": 1797985410.1655138,
+      "hexed": 1797985410.1655138,
+      "guest-no-11": 1797985410.1655138,
+      "matloub-aelyan": 1797985410.1655138,
+      "the-hunger-games-sunrise-on-the-reaping": 1797985410.1655138,
+      "focker-in-law": 1797985410.1655138,
+      "wala-kan-ala-albal": 1797985410.1655138
     }
   },
   "failures": {
-    "VOX Cinemas Egypt": 0,
     "Scene CFC": 0,
-    "Scene District 5": 0
+    "Scene District 5": 0,
+    "VOX Almaza": 0
   },
-  "heartbeat": 1797984900.351535
+  "heartbeat": 1797984900.351535,
+  "days": {
+    "VOX Almaza": {
+      "2026-12-24": [
+        "avengers-doomsday",
+        "avengers-doomsday-infinity-vision",
+        "dune-part-three",
+        "hadoota-arabic",
+        "hexed",
+        "lela-bazit-khalis-arabic",
+        "matloub-3a2eleyain-arabic",
+        "wala-kan-ala-el-bal-arabic"
+      ]
+    },
+    "Scene CFC": {
+      "2026-12-23": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "grin",
+        "hadoota-arabic",
+        "hexed",
+        "matloub-aelyan",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
+      ],
+      "2026-12-24": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-25": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-26": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-27": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-28": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-29": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "ebenezer",
+        "focker-in-law",
+        "jumanji-open-world",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic"
+      ],
+      "2026-12-30": [
+        "jumanji-open-world"
+      ]
+    },
+    "Scene District 5": {
+      "2026-12-23": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "focker-in-law",
+        "hadoota-arabic",
+        "hexed",
+        "matloub-aelyan",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
+      ],
+      "2026-12-24": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-25": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-26": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-27": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-28": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-29": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "guest-no-11",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "matloub-aelyan",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2026-12-30": [
+        "jumanji-open-world"
+      ]
+    }
+  }
 }
