@@ -1,0 +1,44 @@
+name: Check for new bookings
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # every 10 minutes, avoiding the busy top of the hour
+  workflow_dispatch:             # adds a "Run workflow" button
+    inputs:
+      mode:
+        description: "demo = send test messages, check = a normal check"
+        type: choice
+        options: [demo, check]
+        default: demo
+
+permissions:
+  contents: write   # lets the bot save state.json
+
+concurrency:
+  group: movie-bot   # never run two checks at once
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run the bot
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode || 'check' }}
+        run: python3 movie_bot.py "$MODE"
+
+      - name: Remember what was already sent
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update seen movies"
+          git pull --rebase
+          git push
