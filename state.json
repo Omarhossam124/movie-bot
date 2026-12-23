@@ -1,0 +1,51 @@
+{
+  "seen": {
+    "VOX Cinemas Egypt": {
+      "avengers-doomsday-infinity-vision": 1797984900.351535,
+      "dune-part-three": 1797984900.351535,
+      "hadoota-arabic": 1797984900.351535,
+      "lela-bazit-khalis-arabic": 1797984900.351535,
+      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
+      "hexed": 1797984900.351535,
+      "the-cat-in-the-hat": 1797984900.351535,
+      "wala-kan-ala-el-bal-arabic": 1797984900.351535,
+      "matloub-3a2eleyain-arabic": 1797984900.351535,
+      "avengers-doomsday": 1797984900.351535,
+      "bts-world-tour-arirang-in-jakarta-live-viewing": 1797984900.351535
+    },
+    "Scene CFC": {
+      "avengers-doomsday-infinity-vision-sx-4dx": 1797984900.351535,
+      "dune-part-three": 1797984900.351535,
+      "jumanji-open-world": 1797984900.351535,
+      "hadoota-arabic": 1797984900.351535,
+      "focker-in-law": 1797984900.351535,
+      "matloub-aelyan": 1797984900.351535,
+      "ebenezer": 1797984900.351535,
+      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
+      "bury-the-devil": 1797984900.351535,
+      "grin": 1797984900.351535,
+      "hexed": 1797984900.351535,
+      "the-cat-in-the-hat-arabic": 1797984900.351535,
+      "wala-kan-ala-albal": 1797984900.351535
+    },
+    "Scene District 5": {
+      "avengers-doomsday-infinity-vision-sx-4dx": 1797984900.351535,
+      "hadoota-arabic": 1797984900.351535,
+      "dune-part-three": 1797984900.351535,
+      "jumanji-open-world": 1797984900.351535,
+      "the-angry-birds-movie-3": 1797984900.351535,
+      "hexed": 1797984900.351535,
+      "guest-no-11": 1797984900.351535,
+      "matloub-aelyan": 1797984900.351535,
+      "the-hunger-games-sunrise-on-the-reaping": 1797984900.351535,
+      "focker-in-law": 1797984900.351535,
+      "wala-kan-ala-albal": 1797984900.351535
+    }
+  },
+  "failures": {
+    "VOX Cinemas Egypt": 0,
+    "Scene CFC": 0,
+    "Scene District 5": 0
+  },
+  "heartbeat": 1797984900.351535
+}
