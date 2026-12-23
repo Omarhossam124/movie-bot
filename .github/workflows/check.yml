@@ -6,9 +6,9 @@ on:
   workflow_dispatch:             # adds a "Run workflow" button
     inputs:
       mode:
-        description: "demo = send test messages, check = a normal check"
+        description: "demo = test messages, check = normal check, all = send every open movie"
         type: choice
-        options: [demo, check]
+        options: [demo, check, all]
         default: demo
 
 permissions:
