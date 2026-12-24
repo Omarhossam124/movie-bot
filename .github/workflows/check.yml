@@ -2,7 +2,7 @@ name: Check for new bookings
 
 on:
   schedule:
-    - cron: "3-59/10 * * * *"   # every 10 minutes, avoiding the busy top of the hour
+    - cron: "3-59/10 * * * *"   # backup only; cron-job.org starts a check every minute
   workflow_dispatch:             # adds a "Run workflow" button
     inputs:
       mode:
@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main   # always start from the latest state.json, even if this run had to wait
 
       - name: Run the bot
         env:
