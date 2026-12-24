@@ -34,6 +34,7 @@ CHECK_EVERY_MINUTES = 10
 HEARTBEAT_DAYS = 7          # quiet "still watching" message; 0 turns it off
 WARN_AFTER_FAILURES = 12    # failed checks in a row before you are warned
 FORGET_AFTER_DAYS = 30      # a movie gone this long pings again if it comes back
+SEATS_AGAIN_HOURS = 1       # wait this long before saying again that a full movie has seats
 
 VOX = "https://egy.voxcinemas.com"
 VOX_BRANCH = "City Centre Almaza"   # the only VOX branch to watch, as spelled on the site
@@ -106,9 +107,10 @@ def nice_day(iso):
     return f"{date.fromisoformat(iso):%a %d %b %Y}"
 
 
-# Each cinema check below returns one entry per movie that can be booked right now:
-#   id, title, cinema, places {branch: showings}, first_day (text), url, and
-#   days {"2026-12-30": showings, or None when the site doesn't say how many}
+# Each cinema check below returns one entry per movie that is on sale, even if sold out:
+#   id, title, cinema, places {branch: showings with seats}, first_day (text), url,
+#   days {"2026-12-30": showings with seats, or None when the site doesn't say}, and
+#   full (True when every showing we can see is sold out)
 
 # --------------------------------------------------------------------- VOX ---
 
@@ -130,26 +132,35 @@ def check_vox():
     for slug, title in slugs.items():
         url = f"{VOX}/movies/{slug}"
         text = fetch(url) or ""
-        shows = vox_branch_shows(text)
-        if shows:
+        listed, with_seats = vox_branch_shows(text)
+        if listed:
             first_day, days = vox_days(text)
+            # The page shows only the first day's showings, so later days stay unknown (None).
+            counts = dict.fromkeys(days)
+            if days and first_day != "Today":
+                counts[days[0]] = with_seats
             films.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
-                          "places": {VOX_BRANCH: shows}, "first_day": first_day,
-                          "days": dict.fromkeys(days), "url": url + "#showtimes"})
+                          "places": {VOX_BRANCH: with_seats}, "first_day": first_day,
+                          "days": counts, "full": not with_seats and not any(n is None for n in counts.values()),
+                          "url": url + "#showtimes"})
     return films
 
 
 def vox_branch_shows(text):
-    """Count the bookable showings at our branch on a movie's first day."""
-    def count(part):
-        return len(set(re.findall(r'/booking/([\w-]+)"', part)))
+    """Return (showings listed, showings with seats) at our branch on a movie's first day.
 
-    # Each branch is a heading followed by its booking links.
+    A showing with seats is a link; a sold-out one is plain text marked "unavailable".
+    """
+    def count(part):
+        marks = re.findall(r'class="action showtime( unavailable)?"', part)
+        return len(marks), marks.count("")
+
+    # Each branch is a heading followed by its showings.
     branches = {html.unescape(part.split("<", 1)[0]).strip(): count(part)
                 for part in text.split('<h3 class="highlight">')[1:]}
-    if count(text) and not any(branches.values()):
+    if re.search(r'/booking/[\w-]+"', text) and not any(seats for _, seats in branches.values()):
         raise RuntimeError("VOX booking links found, but not their branch; its layout may have changed")
-    return branches.get(VOX_BRANCH, 0)
+    return branches.get(VOX_BRANCH, (0, 0))
 
 
 def vox_days(text):
@@ -182,13 +193,14 @@ def scene_program(text):
 
 
 def scene_shows(film):
-    """Return {day: number of bookable showings}."""
+    """Return {day: number of showings with seats}; 0 means that day is sold out."""
     days = film.get("days") or {}
     if not isinstance(days, dict):   # an empty list when there are none
         return {}
-    counts = {day: sum(len(group.get("shows") or []) for group in groups)
-              for day, groups in days.items()}
-    return {day: count for day, count in counts.items() if count}
+    shows = {day: [show for group in groups for show in group.get("shows") or []]
+             for day, groups in days.items()}
+    return {day: sum(not (show.get("seats") or {}).get("sold") for show in listed)
+            for day, listed in shows.items() if listed}
 
 
 def check_scene(branch):
@@ -213,7 +225,8 @@ def check_scene(branch):
         if days:
             films.append({"id": slug, "title": film.get("titleEn") or film["title"],
                           "cinema": "Scene Cinemas", "places": {program["branchName"]: sum(days.values())},
-                          "first_day": nice_day(min(days)), "days": days, "url": url})
+                          "first_day": nice_day(min(days)), "days": days,
+                          "full": not any(days.values()), "url": url})
     return films
 
 
@@ -249,11 +262,28 @@ def send(config, text, silent=False):
              disable_notification="true" if silent else "false")
 
 
-def describe(film):
-    lines = ["🚨 BOOKING IS OPEN", f"🎬 {film['title']}", film["cinema"]]
-    lines += [f"📍 {place}: {count} showing{'s' * (count != 1)}" for place, count in film["places"].items()]
+def showings(count):
+    return f"{count} showing{'s' * (count != 1)}" if count else "sold out"
+
+
+def describe(film, heading=None):
+    if not heading:
+        heading = "⛔ LISTED, BUT ALREADY SOLD OUT" if film["full"] else "🚨 BOOKING IS OPEN"
+    lines = [heading, f"🎬 {film['title']}", film["cinema"]]
+    for place, count in film["places"].items():
+        first_day_only = " on the first day, but later days are listed" if not count and not film["full"] else ""
+        lines.append(f"📍 {place}: {showings(count)}{first_day_only}")
     if film["first_day"]:
         lines.append(f"📅 First day: {film['first_day']}")
+    if film["full"]:
+        lines.append("I'll message you if seats come up.")
+    return "\n".join(lines + ["", film["url"]])
+
+
+def describe_seats(film, days):
+    lines = ["🎟 SEATS AVAILABLE AGAIN", "This was sold out, so they may go fast.", "",
+             f"🎬 {film['title']}", f"📍 {', '.join(film['places'])}"]
+    lines += [f"📅 {nice_day(day)}: {showings(film['days'][day])}" for day in days]
     return "\n".join(lines + ["", film["url"]])
 
 
@@ -281,7 +311,7 @@ def describe_day(name, day, whole, films):
     lines = ["📅 NEW DAY OPEN" if whole else "➕ MORE MOVIES ADDED", nice_day(day), name, ""]
     for film in films:
         count = film["days"][day]
-        lines.append(f"🎬 {film['title']}" + (f" ({count} showing{'s' * (count != 1)})" if count else ""))
+        lines.append(f"🎬 {film['title']}" + ("" if count is None else f" ({showings(count)})"))
     if name == "VOX Almaza":
         lines += ["", "VOX lists later days for all its branches together, so check Almaza has the time you want."]
     return "\n".join(lines + ["", PAGES[name]])
@@ -347,8 +377,9 @@ def cmd_check(resend=False):
         state["seen"], state["days"] = {name: {} for name in CHECKS}, {}
     seen = state.setdefault("seen", {})          # {cinema: {movie id: last time it was there}}
     all_days = state.setdefault("days", {})      # {cinema: {day: [movie ids]}}
+    all_full = state.setdefault("full", {})      # {cinema: {movie id: {sold-out days, last "seats again" ping}}}
     failures = state.setdefault("failures", {})
-    for old in (seen, all_days, failures):       # drop cinemas that are no longer watched
+    for old in (seen, all_days, all_full, failures):       # drop cinemas that are no longer watched
         for name in set(old) - set(CHECKS):
             del old[name]
     now = time.time()
@@ -385,7 +416,7 @@ def cmd_check(resend=False):
         if name not in seen:
             # Already open when you started: remember these without a ping for each.
             seen[name] = dict.fromkeys(sorted(ids), now)
-            started.append(f"• {name}: {len(films)} movies already open")
+            started.append(f"• {name}: {len(films)} movies already on sale")
         # Refreshed once a day at most, so the saved file rarely changes (GitHub stores each change).
         known = {slug: now if slug in ids and now - last > 86400 else last
                  for slug, last in seen[name].items()}
@@ -396,6 +427,23 @@ def cmd_check(resend=False):
             if film["id"] in new_ids and try_send(name, film["title"], describe(film)):
                 known[film["id"]] = now
                 save_json(STATE_FILE, state)
+
+        # Sold-out movies that have seats again, such as after a cancellation.
+        was_full = {slug: entry for slug, entry in all_full.get(name, {}).items() if slug in known}
+        all_full[name] = was_full
+        for film in films:
+            entry = was_full.setdefault(film["id"], {"days": [], "pinged": 0})
+            # Only a day we saw sold out counts; brand-new days get their own message below.
+            back = [day for day in entry["days"] if film["days"].get(day)]
+            if back and now - entry["pinged"] >= SEATS_AGAIN_HOURS * 3600:
+                if try_send(name, f"seats for {film['title']}", describe_seats(film, back)):
+                    entry["pinged"] = now
+                    entry["days"] = [day for day in entry["days"] if day not in back]
+            sold_out = [day for day, count in film["days"].items() if count == 0]
+            entry["days"] = sorted({day for day in entry["days"] if day >= cairo_today().isoformat()} | set(sold_out))
+            if not entry["days"] and now - entry["pinged"] >= SEATS_AGAIN_HOURS * 3600:
+                del was_full[film["id"]]
+        save_json(STATE_FILE, state)
 
         # New days.
         first_look = name not in all_days
@@ -408,7 +456,7 @@ def cmd_check(resend=False):
                 continue
             days[day] = sorted(set(days.get(day, [])) | {f["id"] for f in films if day in f["days"]})
             save_json(STATE_FILE, state)
-        log(f"{name}: OK, {len(films)} movies open, {len(new_ids)} new")
+        log(f"{name}: OK, {len(films)} movies listed, {sum(f['full'] for f in films)} sold out, {len(new_ids)} new")
 
     message = silent = None
     if started:
@@ -442,9 +490,9 @@ def cmd_demo():
             broken.append(name)
             print(f"\n=== {name}: COULD NOT READ IT: {error}")
             continue
-        print(f"\n=== {name}: {len(films)} movies open for booking")
+        print(f"\n=== {name}: {len(films)} movies on sale")
         for film in films:
-            print(f"  - {film['title']}  (first day: {film['first_day']}; {len(film['days'])} days)")
+            print(f"  - {film['title']}  (first day: {film['first_day']}; {len(film['days'])} days{'; SOLD OUT' * film['full']})")
         if films:
             show(describe(films[-1]))
         days = list(new_days(films, {}, set()))
