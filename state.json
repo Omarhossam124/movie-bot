@@ -13,7 +13,7 @@
       "jumanji-open-world": 1798290432.6990287,
       "the-angry-birds-movie-3": 1798293971.336358,
       "the-angry-birds-movie-3-arabic": 1798293971.336358,
-      "bts-world-tour-arirang-in-jakarta-live-viewing": 1798284072.0248191,
+      "bts-world-tour-arirang-in-jakarta-live-viewing": 1798370533.4550629,
       "king-hindi": 1798286783.8418794,
       "al-deif-11-arabic": 1798286783.8418794
     },
@@ -53,8 +53,8 @@
     }
   },
   "failures": {
-    "Scene CFC": 0,
-    "Scene District 5": 0,
+    "Scene CFC": 1,
+    "Scene District 5": 1,
     "VOX Almaza": 0
   },
   "heartbeat": 1797984900.351535,
