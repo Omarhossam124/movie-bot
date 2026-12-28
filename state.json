@@ -55,7 +55,7 @@
   "failures": {
     "Scene CFC": 0,
     "Scene District 5": 0,
-    "VOX Almaza": 1
+    "VOX Almaza": 0
   },
   "heartbeat": 1797984900.351535,
   "days": {
@@ -208,10 +208,8 @@
   "full": {
     "VOX Almaza": {
       "bts-world-tour-arirang-in-jakarta-live-viewing": {
-        "days": [
-          "2026-12-29"
-        ],
-        "pinged": 1798421894.2383034
+        "days": [],
+        "pinged": 1798426941.3971968
       }
     },
     "Scene CFC": {},
