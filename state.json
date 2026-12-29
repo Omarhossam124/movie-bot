@@ -66,22 +66,6 @@
   "heartbeat": 1797984900.351535,
   "days": {
     "VOX Almaza": {
-      "2026-12-29": [
-        "al-deif-11-arabic",
-        "avengers-doomsday",
-        "avengers-doomsday-infinity-vision",
-        "bts-world-tour-arirang-in-jakarta-live-viewing",
-        "dune-part-three",
-        "hadoota-arabic",
-        "hexed",
-        "jumanji-open-world",
-        "king-hindi",
-        "lela-bazit-khalis-arabic",
-        "matloub-3a2eleyain-arabic",
-        "the-angry-birds-movie-3",
-        "the-angry-birds-movie-3-arabic",
-        "wala-kan-ala-el-bal-arabic"
-      ],
       "2026-12-30": [
         "al-deif-11-arabic",
         "avengers-doomsday",
@@ -172,25 +156,6 @@
       ]
     },
     "Scene CFC": {
-      "2026-12-29": [
-        "a-mouse-hunt-for-christmas",
-        "avengers-doomsday-infinity-vision-sx-4dx",
-        "bury-the-devil",
-        "dune-part-three",
-        "ebenezer",
-        "focker-in-law",
-        "guest-no-11",
-        "hadoota-arabic",
-        "hexed",
-        "jumanji-open-world",
-        "king-hindi",
-        "matloub-aelyan",
-        "the-angry-birds-movie-3",
-        "the-angry-birds-movie-3-arabic",
-        "the-cat-in-the-hat-arabic",
-        "the-hunger-games-sunrise-on-the-reaping",
-        "wala-kan-ala-albal"
-      ],
       "2026-12-30": [
         "a-mouse-hunt-for-christmas",
         "avengers-doomsday-infinity-vision-sx-4dx",
@@ -305,18 +270,6 @@
       ]
     },
     "Scene District 5": {
-      "2026-12-29": [
-        "a-mouse-hunt-for-christmas",
-        "avengers-doomsday-infinity-vision-sx-4dx",
-        "dune-part-three",
-        "guest-no-11",
-        "hadoota-arabic",
-        "hexed",
-        "jumanji-open-world",
-        "matloub-aelyan",
-        "the-angry-birds-movie-3",
-        "the-hunger-games-sunrise-on-the-reaping"
-      ],
       "2026-12-30": [
         "a-mouse-hunt-for-christmas",
         "avengers-doomsday-infinity-vision-sx-4dx",
@@ -379,6 +332,18 @@
         "the-hunger-games-sunrise-on-the-reaping"
       ],
       "2027-01-04": [
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "hadoota-arabic",
+        "hexed",
+        "jumanji-open-world",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-hunger-games-sunrise-on-the-reaping"
+      ],
+      "2027-01-05": [
         "avengers-doomsday-infinity-vision-sx-4dx",
         "dune-part-three",
         "hadoota-arabic",
@@ -566,57 +531,55 @@
     },
     "Scene District 5": {
       "a-mouse-hunt-for-christmas": [
-        "2026-12-29",
         "2026-12-30"
       ],
       "avengers-doomsday-infinity-vision-sx-4dx": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "dune-part-three": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "guest-no-11": [
-        "2026-12-29",
         "2026-12-30"
       ],
       "hadoota-arabic": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "hexed": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "jumanji-open-world": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "mamsous-arabic": [
         "2026-12-30",
@@ -624,50 +587,50 @@
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "matloub-aelyan": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "pendulum": [
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "the-angry-birds-movie-3": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ],
       "the-hunger-games-sunrise-on-the-reaping": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
         "2027-01-02",
         "2027-01-03",
-        "2027-01-04"
+        "2027-01-04",
+        "2027-01-05"
       ]
     },
     "VOX Almaza": {
       "al-deif-11-arabic": [
-        "2026-12-29",
         "2026-12-30"
       ],
       "avengers-doomsday": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -677,7 +640,6 @@
         "2027-01-05"
       ],
       "avengers-doomsday-infinity-vision": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -686,11 +648,7 @@
         "2027-01-04",
         "2027-01-05"
       ],
-      "bts-world-tour-arirang-in-jakarta-live-viewing": [
-        "2026-12-29"
-      ],
       "dune-part-three": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -700,7 +658,6 @@
         "2027-01-05"
       ],
       "hadoota-arabic": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -710,7 +667,6 @@
         "2027-01-05"
       ],
       "hexed": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -720,7 +676,6 @@
         "2027-01-05"
       ],
       "jumanji-open-world": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -730,7 +685,6 @@
         "2027-01-05"
       ],
       "king-hindi": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -740,7 +694,6 @@
         "2027-01-05"
       ],
       "lela-bazit-khalis-arabic": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -759,11 +712,9 @@
         "2027-01-05"
       ],
       "matloub-3a2eleyain-arabic": [
-        "2026-12-29",
         "2026-12-30"
       ],
       "the-angry-birds-movie-3": [
-        "2026-12-29",
         "2026-12-30",
         "2026-12-31",
         "2027-01-01",
@@ -773,11 +724,9 @@
         "2027-01-05"
       ],
       "the-angry-birds-movie-3-arabic": [
-        "2026-12-29",
         "2026-12-30"
       ],
       "wala-kan-ala-el-bal-arabic": [
-        "2026-12-29",
         "2026-12-30"
       ]
     }
