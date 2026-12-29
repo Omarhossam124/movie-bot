@@ -35,7 +35,8 @@ CHECK_EVERY_MINUTES = 10
 HEARTBEAT_DAYS = 7          # quiet "still watching" message; 0 turns it off
 WARN_AFTER_FAILURES = 30    # failed checks in a row before you are warned
 FORGET_AFTER_DAYS = 30      # a movie gone this long pings again if it comes back
-SEATS_AGAIN_HOURS = 1       # wait this long before saying again that a movie can be booked again
+SEATS_AGAIN_HOURS = 1       # wait this long before saying again that a movie has seats back
+BLIP_MINUTES = 10           # after a whole cinema wrongly shows as full, ignore the leftovers this long
 
 VOX = "https://egy.voxcinemas.com"
 VOX_BRANCH = "City Centre Almaza"   # the only VOX branch to watch, as spelled on the site
@@ -345,10 +346,12 @@ def describe(film, heading=None):
     return "\n".join(lines + ["", film["url"]])
 
 
-def describe_seats(film, days):
-    lines = ["🎟 CAN BE BOOKED NOW", "It was listed before with nothing bookable, so either booking "
-             "just opened or seats came back. Be quick!", "",
-             f"🎬 {film['title']}", f"📍 {', '.join(film['places'])}"]
+def describe_seats(film, days, first_time):
+    if first_time:
+        lines = ["🚨 BOOKING IS OPEN", "It was listed before, but this is the first time I've seen it bookable. Be quick!"]
+    else:
+        lines = ["💺 SEATS ARE BACK", "Not a new opening: this was already on sale, looked full, and has seats again."]
+    lines += ["", f"🎬 {film['title']}", f"📍 {', '.join(film['places'])}"]
     lines += [f"📅 {nice_day(day)}: {showings(film['days'][day])}" for day in days]
     return "\n".join(lines + ["", film["url"]])
 
@@ -444,8 +447,10 @@ def cmd_check(resend=False):
     seen = state.setdefault("seen", {})          # {cinema: {movie id: last time it was there}}
     all_days = state.setdefault("days", {})      # {cinema: {day: [movie ids]}}
     all_full = state.setdefault("full", {})      # {cinema: {movie id: {days with nothing bookable, last "seats again" ping}}}
+    all_opened = state.setdefault("opened", {})  # {cinema: {movie id: [days that have been on sale]}}
+    blips = state.setdefault("blips", {})        # {cinema: last time all of it wrongly showed as full}
     failures = state.setdefault("failures", {})
-    for old in (seen, all_days, all_full, failures):       # drop cinemas that are no longer watched
+    for old in (seen, all_days, all_full, all_opened, blips, failures):       # drop cinemas that are no longer watched
         for name in set(old) - set(CHECKS):
             del old[name]
     now = time.time()
@@ -499,20 +504,49 @@ def cmd_check(resend=False):
                 save_json(STATE_FILE, state)
 
         # Movies that were listed with nothing bookable and now can be booked.
+        today = cairo_today().isoformat()
         was_full = {slug: entry for slug, entry in all_full.get(name, {}).items() if slug in known}
         all_full[name] = was_full
+        if name not in all_opened:   # first run with this list: days you were already told about were on sale
+            all_opened[name] = {}
+            for day, slugs in all_days.get(name, {}).items():
+                for slug in slugs:
+                    entry = was_full.get(slug)
+                    if not entry or entry["pinged"] or day not in entry["days"]:
+                        all_opened[name].setdefault(slug, []).append(day)
+        opened = {slug: {day for day in days if day >= today} for slug, days in all_opened[name].items()}
+
+        # Cinemas sometimes show everything as full for a few minutes. Movies don't sell out
+        # together like that, so don't believe it, or they would all seem to reopen afterwards.
+        turned = [film for film in films if any(
+            count == 0 and day in opened.get(film["id"], ()) and day not in was_full.get(film["id"], {"days": ()})["days"]
+            for day, count in film["days"].items())]
+        if len(turned) >= 4 and len(turned) * 2 >= len(films):
+            log(f"{name}: {len(turned)} of {len(films)} movies went full at once; treating it as a fault on their site")
+            blips[name] = now
+        blip = now - blips.get(name, 0) < BLIP_MINUTES * 60
+
         for film in films:
             entry = was_full.setdefault(film["id"], {"days": [], "pinged": 0})
+            on_sale = opened.setdefault(film["id"], set())
             # Only a day we saw with nothing bookable counts; brand-new days get their own message below.
-            back = [day for day in entry["days"] if film["days"].get(day)]
+            now_bookable = [day for day in entry["days"] if film["days"].get(day)]
+            first = [day for day in now_bookable if day not in on_sale]
+            back = [day for day in now_bookable if day in on_sale]
+            if first and try_send(name, f"booking for {film['title']}", describe_seats(film, first, True)):
+                entry["pinged"] = now
+                entry["days"] = [day for day in entry["days"] if day not in first]   # never held back
             if back and now - entry["pinged"] >= SEATS_AGAIN_HOURS * 3600:
-                if try_send(name, f"seats for {film['title']}", describe_seats(film, back)):
+                if try_send(name, f"seats for {film['title']}", describe_seats(film, back, False)):
                     entry["pinged"] = now
                     entry["days"] = [day for day in entry["days"] if day not in back]
-            unbookable = [day for day, count in film["days"].items() if count == 0]
-            entry["days"] = sorted({day for day in entry["days"] if day >= cairo_today().isoformat()} | set(unbookable))
+            unbookable = {day for day, count in film["days"].items()
+                          if count == 0 and not (blip and day in on_sale)}
+            entry["days"] = sorted({day for day in entry["days"] if day >= today} | unbookable)
+            on_sale |= {day for day, count in film["days"].items() if count != 0 and day not in entry["days"]}
             if not entry["days"] and now - entry["pinged"] >= SEATS_AGAIN_HOURS * 3600:
                 del was_full[film["id"]]
+        all_opened[name] = {slug: sorted(days) for slug, days in sorted(opened.items()) if days}
         save_json(STATE_FILE, state)
 
         # New days.
