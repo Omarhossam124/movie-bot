@@ -40,7 +40,9 @@ BLIP_MINUTES = 10           # after a whole cinema wrongly shows as full, ignore
 
 VOX = "https://egy.voxcinemas.com"
 VOX_BRANCH = "City Centre Almaza"   # the only VOX branch to watch, as spelled on the site
-VOX_BRANCH_PAGE = f"{VOX}/showtimes/city-centre-almaza"   # lists that branch only
+# Lists that branch only. VOX's robots.txt asks bots not to open links with "?"; its customer
+# support allowed the ?d= date pages of this branch for this personal bot, about once a minute.
+VOX_BRANCH_PAGE = f"{VOX}/showtimes/city-centre-almaza"
 SCENE = "https://scenecinemas.com/english"
 
 # ------------------------------------------------------------------- files ---
@@ -78,13 +80,13 @@ def save_json(path, data):
 def fetch(url):
     """Return the page text, or None if it does not exist. Tries twice, for busy moments."""
     try:
-        return fetch_once(url)
+        return fetch_once(url, 5)   # pages normally take a second; a stuck one is quicker to ask for again
     except (OSError, http.client.HTTPException, RuntimeError):
         time.sleep(1)
-        return fetch_once(url)
+        return fetch_once(url, 12)
 
 
-def fetch_once(url):
+def fetch_once(url, timeout=12):
     """Get one page.
 
     Uses http.client because urllib always sends "Connection: close", and the
@@ -93,9 +95,10 @@ def fetch_once(url):
     headers = {"User-Agent": "movie-booking-alert/1.0", "Accept": "*/*", "Connection": "keep-alive"}
     for _ in range(5):  # follow a few redirects
         parts = urllib.parse.urlsplit(url)
-        connection = http.client.HTTPSConnection(parts.netloc, timeout=12)
+        connection = http.client.HTTPSConnection(parts.netloc, timeout=timeout)
         try:
-            connection.request("GET", parts.path or "/", headers=headers)
+            path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+            connection.request("GET", path, headers=headers)
             response = connection.getresponse()
             body = response.read()
         finally:
@@ -121,102 +124,117 @@ def nice_day(iso):
 
 # Each cinema check below returns one entry per movie that is listed, even if it is full:
 #   id, title, cinema, places {branch: bookable showings}, first_day (text), url,
-#   days {"2026-12-30": bookable showings, or None when the site doesn't say}, and
-#   full (True when no showing we can see can be booked)
-# VOX also returns movies marked "maybe": only seen at other branches, on days ours is open too.
+#   days {"2026-12-30": bookable showings}, and full (True when no showing can be booked)
 
 # --------------------------------------------------------------------- VOX ---
 
+PAGE_ERRORS = (OSError, http.client.HTTPException, RuntimeError)
+
+
+def vox_day_page(day):
+    return f"{VOX_BRANCH_PAGE}?d={day.replace('-', '')}"
+
+
 def check_vox():
-    with ThreadPoolExecutor(5) as pool:
+    titles, shows, broken = {}, {}, []   # shows is {movie id: {day, or "" for today: bookable showings}}
+
+    def add(day, text):
+        for slug, title, bookable in vox_branch_movies(text):
+            titles.setdefault(slug, title)
+            shows.setdefault(slug, {})[day] = bookable
+
+    with ThreadPoolExecutor(4) as pool:
         lists = {page: pool.submit(fetch, f"{VOX}/movies/{page}") for page in ("whatson", "comingsoon")}
-        branch_page = pool.submit(fetch, VOX_BRANCH_PAGE)
-        slugs = {}
-        for page, job in lists.items():
-            text = job.result() or ""
-            cards = re.findall(r'data-slug="([^"]+)"[^>]*?data-title="([^"]*)"', text)
-            if not cards:
-                raise RuntimeError(f"no movies found on the VOX '{page}' page; its layout may have changed")
-            for slug, title in cards:
-                # Coming-soon movies count only once they have a link to showtimes.
-                if page == "whatson" or f"/movies/{slug}#showtimes" in text:
-                    slugs[slug] = html.unescape(title)
 
-        # Which days our branch is open for booking. Without this page, new movies still work.
+        # The branch's own pages: one for each day it has open.
+        read = set()   # the days we managed to read
         try:
-            branch_text = branch_page.result() or ""
-        except (OSError, http.client.HTTPException, RuntimeError) as error:
+            text = fetch(VOX_BRANCH_PAGE) or ""
+            days = vox_days(text)[1]
+            add("", text)
+            read.add("")
+        except PAGE_ERRORS as error:
             log(f"VOX: could not read the {VOX_BRANCH} page this time: {error}")
-            branch_days = None
-        else:
-            branch_days = vox_branch_days(branch_text)
-            for slug, title in re.findall(
-                    r'<article[^>]*class="movie-compare"[^>]*data-slug="([^"]+)".*?<h2>([^<]*)</h2>', branch_text, re.S):
-                slugs.setdefault(slug, html.unescape(title).strip())
+            days = []
+        jobs = {day: pool.submit(fetch, vox_day_page(day)) for day in days}
+        for day, job in jobs.items():
+            try:
+                text = job.result() or ""
+                if day in vox_days(text)[2]:   # the day being shown is the only one without a link
+                    raise RuntimeError(f"VOX showed another day instead of {day}")
+                add(day, text)
+                read.add(day)
+            except PAGE_ERRORS as error:
+                broken.append(error)   # one slow page must not hold up the other days
+        if len(broken) > len(days) / 2:
+            raise RuntimeError(f"most VOX day pages did not load: {broken[0]}")
 
-        jobs = {slug: pool.submit(fetch, f"{VOX}/movies/{slug}") for slug in slugs}
-
-    films, broken, elsewhere = [], [], []
-    for slug, title in slugs.items():
+        # Safety net: movies not seen above, in case their first day is missing there.
+        others = {}
         try:
-            text = jobs[slug].result() or ""
-        except (OSError, http.client.HTTPException, RuntimeError) as error:
-            broken.append(error)   # one slow page must not hold up the other movies
-            continue
-        listed, bookable = vox_branch_shows(text)
-        first_day, days = vox_days(text)
-        # The page shows only the first day's showings, so later days stay unknown (None).
-        first_iso = days[0] if days and first_day != "Today" else None
-        if not listed:   # not at our branch on its first day, but maybe on a later one
-            elsewhere.append((slug, title, set(days) - {first_iso}))
-            continue
-        if branch_days is None:
-            days = [day for day in days if day == first_iso]
-        elif first_iso is None or first_iso in branch_days:
-            # This page mixes all branches, so keep only the days our branch really has.
-            days = [day for day in days if day in branch_days]
-        counts = dict.fromkeys(days)
-        if first_iso:
-            counts[first_iso] = bookable
-        films.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
-                      "places": {VOX_BRANCH: bookable}, "first_day": first_day, "days": counts,
-                      "full": not bookable and not any(n is None for n in counts.values()),
-                      "url": f"{VOX}/movies/{slug}#showtimes"})
-    if branch_days and not broken:
-        # A day our branch has open that none of its known movies explains must belong to
-        # a movie that starts earlier at another branch.
-        unexplained = branch_days - {day for film in films for day in film["days"]}
-        found = [(slug, title, sorted(days & unexplained)) for slug, title, days in elsewhere if days & unexplained]
-        for slug, title, days in found:
-            films.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
-                          "places": {VOX_BRANCH: None}, "first_day": nice_day(days[0]),
-                          "days": dict.fromkeys(days), "full": False, "sure": len(found) == 1,
-                          "url": f"{VOX}/movies/{slug}#showtimes"})
-        # Our branch may also have added a movie to a day it already had open. VOX doesn't
-        # say so on the pages we may read, so these are passed on as a "maybe".
-        inferred = {slug for slug, _, _ in found}
-        for slug, title, days in elsewhere:
-            if days & branch_days and slug not in inferred:
-                films.append({"id": slug, "title": title, "maybe": True, "days": dict.fromkeys(sorted(days & branch_days)),
-                              "url": f"{VOX}/movies/{slug}#showtimes"})
+            for page, job in lists.items():
+                text = job.result() or ""
+                cards = re.findall(r'data-slug="([^"]+)"[^>]*?data-title="([^"]*)"', text)
+                if not cards:
+                    raise RuntimeError(f"no movies found on the VOX '{page}' page; its layout may have changed")
+                for slug, title in cards:
+                    # Coming-soon movies count only once they have a link to showtimes.
+                    if slug not in shows and (page == "whatson" or f"/movies/{slug}#showtimes" in text):
+                        others[slug] = html.unescape(title)
+        except PAGE_ERRORS as error:
+            if not read:
+                raise
+            log(f"VOX: could not read the movie lists this time: {error}")
+        jobs = {slug: pool.submit(fetch, f"{VOX}/movies/{slug}") for slug in others}
+        for slug, job in jobs.items():
+            try:
+                text = job.result() or ""
+                listed, bookable = vox_branch_shows(text)
+            except PAGE_ERRORS as error:
+                broken.append(error)
+                if not read and len(broken) > len(others) / 2:
+                    raise RuntimeError(f"most VOX pages did not load: {error}")
+                continue
+            first_day, days, _ = vox_days(text)
+            day = "" if first_day == "Today" or not days else days[0]
+            if listed and day not in read:
+                titles[slug] = others[slug]
+                shows[slug] = {day: bookable}
     if broken:
-        log(f"VOX: {len(broken)} of {len(slugs)} movie pages did not load: {broken[0]}")
-        if len(broken) > len(slugs) / 2:
-            raise RuntimeError(f"most VOX movie pages did not load: {broken[0]}")
+        log(f"VOX: {len(broken)} pages did not load: {broken[0]}")
+
+    films = []
+    for slug, counts in shows.items():
+        days = {day: counts[day] for day in sorted(counts) if day}
+        films.append({"id": slug, "title": titles[slug], "cinema": "VOX Cinemas",
+                      "places": {VOX_BRANCH: sum(counts.values())},
+                      "first_day": "Today" if "" in counts else nice_day(min(days)), "days": days,
+                      "full": not any(counts.values()),
+                      "url": VOX_BRANCH_PAGE if "" in counts else vox_day_page(min(days))})
     return films
 
 
-def vox_branch_days(text):
-    """Return the days on our branch's own page, except today."""
+def vox_branch_movies(text):
+    """Return (movie id, title, showings that can be booked) for each movie on one of our branch's pages."""
     branches = {html.unescape(name).strip() for name in re.findall(r'<h3 class="highlight">([^<]*)<', text)}
     if 'class="date-filter"' not in text or branches - {VOX_BRANCH}:
         raise RuntimeError(f"the VOX page for {VOX_BRANCH} no longer lists just that branch; "
                            "its layout may have changed")
-    return set(vox_days(text)[1])
+    movies = []
+    for part in re.split(r'<article[^>]*class="movie-compare"', text)[1:]:
+        slug = re.search(r'data-slug="([^"]+)"', part)
+        title = re.search(r"<h2>([^<]*)</h2>", part)
+        listed, bookable = vox_branch_shows(part)
+        if slug and listed:
+            movies.append((slug[1], html.unescape(title[1]).strip() if title else slug[1], bookable))
+    if 'class="action showtime' in text and not movies:
+        raise RuntimeError(f"showtimes found on the VOX page for {VOX_BRANCH}, but not their movies; "
+                           "its layout may have changed")
+    return movies
 
 
 def vox_branch_shows(text):
-    """Return (showings listed, showings that can be booked) at our branch on a movie's first day.
+    """Return (showings listed, showings that can be booked) at our branch, for one movie.
 
     A bookable showing is a link. The others are plain text marked "unavailable": full, on
     hold in other people's baskets, or not open yet. VOX doesn't say which.
@@ -234,11 +252,12 @@ def vox_branch_shows(text):
 
 
 def vox_days(text):
-    """Return (first day as shown on the page, all bookable dates except today)."""
+    """Return (day shown on the page, as written there; all open days except today; days with a link)."""
     nav = re.search(r'class="date-filter".*?</nav>', text, re.S)
     nav = html.unescape(nav.group(0)) if nav else ""
     days = {f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in re.findall(r"[?&]d=(\d{8})", nav)}
-    # The first day is plain text rather than a link: "Today", "Tomorrow" or "Tue 29 Dec".
+    linked = set(days)
+    # The day shown is plain text rather than a link: "Today", "Tomorrow" or "Tue 29 Dec".
     first = re.search(r"<span>\s*([^<]+?)\s*</span>", nav)
     first = first.group(1) if first else ""
     today = cairo_today()
@@ -249,7 +268,7 @@ def vox_days(text):
         if day < today - timedelta(days=30):   # already next year
             day = day.replace(year=today.year + 1)
         days.add(day.isoformat())
-    return first, sorted(days)
+    return first, sorted(days - {today.isoformat()}), linked
 
 
 # ------------------------------------------------------------------- Scene ---
@@ -341,12 +360,7 @@ def describe(film, heading=None):
         heading = "👀 LISTED, BUT CAN'T BE BOOKED RIGHT NOW" if film["full"] else "🚨 BOOKING IS OPEN"
     lines = [heading, f"🎬 {film['title']}", film["cinema"]]
     for place, count in film["places"].items():
-        if count is None:
-            lines.append(f"📍 {place}: " + ("open, tap the day below to see times" if film["sure"]
-                                            else "probably open, tap the day below to check"))
-            continue
-        first_day_only = " on the first day, but later days are listed" if not count and not film["full"] else ""
-        lines.append(f"📍 {place}: {showings(count)}{first_day_only}")
+        lines.append(f"📍 {place}: {showings(count)}")
     if film["first_day"]:
         lines.append(f"📅 First day: {film['first_day']}")
     if film["full"]:
@@ -361,16 +375,7 @@ def describe_seats(film, days, first_time):
         lines = ["💺 SEATS ARE BACK", "Not a new opening: this was already on sale, looked full, and has seats again."]
     lines += ["", f"🎬 {film['title']}", f"📍 {', '.join(film['places'])}"]
     lines += [f"📅 {nice_day(day)}: {showings(film['days'][day])}" for day in days]
-    return "\n".join(lines + ["", film["url"]])
-
-
-def describe_maybe(film):
-    days = [nice_day(day) for day in film["days"]]
-    more = f" and {len(days) - 5} more" if len(days) > 5 else ""
-    return "\n".join(["🤔 MIGHT BE AT ALMAZA", f"🎬 {film['title']}",
-                      "It's showing at another VOX branch, on days Almaza is open too. "
-                      "I can't tell if Almaza has it, so open the link and tap one of these days to check.",
-                      f"📅 {', '.join(days[:5])}{more}", "", VOX_BRANCH_PAGE])
+    return "\n".join(lines + ["", vox_day_page(days[0]) if film["cinema"] == "VOX Cinemas" else film["url"]])
 
 
 def new_days(films, known_days, new_ids):
@@ -396,11 +401,8 @@ def new_days(films, known_days, new_ids):
 def describe_day(name, day, whole, films):
     lines = ["📅 NEW DAY OPEN" if whole else "➕ MORE MOVIES ADDED", nice_day(day), name, ""]
     for film in films:
-        count = film["days"][day]
-        lines.append(f"🎬 {film['title']}" + ("" if count is None else f" ({showings(count)})"))
-    if name == "VOX Almaza":
-        lines += ["", "Almaza is open for this day, but VOX doesn't say which movies are at which branch until you tap the day."]
-    return "\n".join(lines + ["", PAGES[name]])
+        lines.append(f"🎬 {film['title']} ({showings(film['days'][day])})")
+    return "\n".join(lines + ["", vox_day_page(day) if name == "VOX Almaza" else PAGES[name]])
 
 
 # ---------------------------------------------------------------- commands ---
@@ -466,9 +468,9 @@ def cmd_check(resend=False):
     all_full = state.setdefault("full", {})      # {cinema: {movie id: {days with nothing bookable, last "seats again" ping}}}
     all_opened = state.setdefault("opened", {})  # {cinema: {movie id: [days that have been on sale]}}
     blips = state.setdefault("blips", {})        # {cinema: last time all of it wrongly showed as full}
-    all_maybes = state.setdefault("maybes", {})  # {cinema: {movie id: last time it was there}}
     failures = state.setdefault("failures", {})
-    for old in (seen, all_days, all_full, all_opened, blips, all_maybes, failures):       # drop cinemas that are no longer watched
+    state.pop("maybes", None)                    # from an older version
+    for old in (seen, all_days, all_full, all_opened, blips, failures):       # drop cinemas that are no longer watched
         for name in set(old) - set(CHECKS):
             del old[name]
     now = time.time()
@@ -503,8 +505,6 @@ def cmd_check(resend=False):
                     log(f"could not send warning: {send_error}")
             continue
         failures[name] = 0
-        maybes = [film for film in films if film.get("maybe")]
-        films = [film for film in films if not film.get("maybe")]
         ids = {film["id"] for film in films}
 
         # New movies.
@@ -521,17 +521,6 @@ def cmd_check(resend=False):
         for film in films:
             if film["id"] in new_ids and try_send(name, film["title"], describe(film)):
                 known[film["id"]] = now
-                save_json(STATE_FILE, state)
-
-        # Movies that might be here: one message each, unless you were already told they are here.
-        told = {slug: last for slug, last in all_maybes.get(name, {}).items() if now - last < FORGET_AFTER_DAYS * 86400}
-        all_maybes[name] = told
-        for film in maybes:
-            if film["id"] in told:
-                if now - told[film["id"]] > 86400:
-                    told[film["id"]] = now
-            elif film["id"] not in known and try_send(name, f"{film['title']} (maybe)", describe_maybe(film)):
-                told[film["id"]] = now
                 save_json(STATE_FILE, state)
 
         # Movies that were listed with nothing bookable and now can be booked.
@@ -620,7 +609,7 @@ def cmd_demo():
 
     for name, check in CHECKS.items():
         try:
-            films = [film for film in check() if not film.get("maybe")]
+            films = check()
         except Exception as error:
             broken.append(name)
             print(f"\n=== {name}: COULD NOT READ IT: {error}")
