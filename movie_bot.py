@@ -183,15 +183,21 @@ def check_vox():
                       "full": not bookable and not any(n is None for n in counts.values()),
                       "url": f"{VOX}/movies/{slug}#showtimes"})
     if branch_days and not broken:
-        # Movie pages combine showtimes from all VOX branches. A date that Almaza has
-        # open is not evidence that an elsewhere-only movie is at Almaza: one of the
-        # other movies may account for that date. Keep these as uncertain alerts rather
-        # than promoting a coincidental date match to a definite Almaza booking.
+        # A day our branch has open that none of its known movies explains must belong to
+        # a movie that starts earlier at another branch.
+        unexplained = branch_days - {day for film in films for day in film["days"]}
+        found = [(slug, title, sorted(days & unexplained)) for slug, title, days in elsewhere if days & unexplained]
+        for slug, title, days in found:
+            films.append({"id": slug, "title": title, "cinema": "VOX Cinemas",
+                          "places": {VOX_BRANCH: None}, "first_day": nice_day(days[0]),
+                          "days": dict.fromkeys(days), "full": False, "sure": len(found) == 1,
+                          "url": f"{VOX}/movies/{slug}#showtimes"})
+        # Our branch may also have added a movie to a day it already had open. VOX doesn't
+        # say so on the pages we may read, so these are passed on as a "maybe".
+        inferred = {slug for slug, _, _ in found}
         for slug, title, days in elsewhere:
-            possible_days = sorted(days & branch_days)
-            if possible_days:
-                films.append({"id": slug, "title": title, "maybe": True,
-                              "days": dict.fromkeys(possible_days),
+            if days & branch_days and slug not in inferred:
+                films.append({"id": slug, "title": title, "maybe": True, "days": dict.fromkeys(sorted(days & branch_days)),
                               "url": f"{VOX}/movies/{slug}#showtimes"})
     if broken:
         log(f"VOX: {len(broken)} of {len(slugs)} movie pages did not load: {broken[0]}")
