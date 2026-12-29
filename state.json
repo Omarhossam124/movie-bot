@@ -37,7 +37,9 @@
       "guest-no-11": 1798525392.996449,
       "king-hindi": 1798525392.996449,
       "a-mouse-hunt-for-christmas": 1798535893.1458604,
-      "mamsous-arabic": 1798505352.4241185
+      "mamsous-arabic": 1798505352.4241185,
+      "pendulum": 1798576331.0734482,
+      "monster-mia": 1798576331.0734482
     },
     "Scene District 5": {
       "avengers-doomsday-infinity-vision-sx-4dx": 1798504031.9345822,
@@ -210,19 +212,90 @@
         "wala-kan-ala-albal"
       ],
       "2026-12-31": [
-        "mamsous-arabic"
+        "a-mouse-hunt-for-christmas",
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "jumanji-open-world",
+        "king-hindi",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "monster-mia",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
       ],
       "2027-01-01": [
-        "mamsous-arabic"
+        "a-mouse-hunt-for-christmas",
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "dune-part-three",
+        "jumanji-open-world",
+        "king-hindi",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "monster-mia",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
       ],
       "2027-01-02": [
-        "mamsous-arabic"
+        "a-mouse-hunt-for-christmas",
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "focker-in-law",
+        "jumanji-open-world",
+        "king-hindi",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "monster-mia",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
       ],
       "2027-01-03": [
-        "mamsous-arabic"
+        "a-mouse-hunt-for-christmas",
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "focker-in-law",
+        "jumanji-open-world",
+        "king-hindi",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "monster-mia",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
       ],
       "2027-01-04": [
-        "mamsous-arabic"
+        "a-mouse-hunt-for-christmas",
+        "avengers-doomsday-infinity-vision-sx-4dx",
+        "bury-the-devil",
+        "dune-part-three",
+        "focker-in-law",
+        "jumanji-open-world",
+        "king-hindi",
+        "mamsous-arabic",
+        "matloub-aelyan",
+        "monster-mia",
+        "pendulum",
+        "the-angry-birds-movie-3",
+        "the-angry-birds-movie-3-arabic",
+        "the-cat-in-the-hat-arabic",
+        "the-hunger-games-sunrise-on-the-reaping",
+        "wala-kan-ala-albal"
       ]
     },
     "Scene District 5": {
@@ -402,19 +475,37 @@
     "Scene CFC": {
       "a-mouse-hunt-for-christmas": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "avengers-doomsday-infinity-vision-sx-4dx": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "bury-the-devil": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "dune-part-three": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "ebenezer": [
         "2026-12-29",
@@ -422,7 +513,10 @@
       ],
       "focker-in-law": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "guest-no-11": [
         "2026-12-29",
@@ -438,11 +532,21 @@
       ],
       "jumanji-open-world": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "king-hindi": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "mamsous-arabic": [
         "2026-12-30",
@@ -454,27 +558,71 @@
       ],
       "matloub-aelyan": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
+      ],
+      "monster-mia": [
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
+      ],
+      "pendulum": [
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "the-angry-birds-movie-3": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "the-angry-birds-movie-3-arabic": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "the-cat-in-the-hat-arabic": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "the-hunger-games-sunrise-on-the-reaping": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ],
       "wala-kan-ala-albal": [
         "2026-12-29",
-        "2026-12-30"
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04"
       ]
     },
     "Scene District 5": {
