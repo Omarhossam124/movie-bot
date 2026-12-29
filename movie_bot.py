@@ -123,6 +123,7 @@ def nice_day(iso):
 #   id, title, cinema, places {branch: bookable showings}, first_day (text), url,
 #   days {"2026-12-30": bookable showings, or None when the site doesn't say}, and
 #   full (True when no showing we can see can be booked)
+# VOX also returns movies marked "maybe": only seen at other branches, on days ours is open too.
 
 # --------------------------------------------------------------------- VOX ---
 
@@ -191,6 +192,13 @@ def check_vox():
                           "places": {VOX_BRANCH: None}, "first_day": nice_day(days[0]),
                           "days": dict.fromkeys(days), "full": False, "sure": len(found) == 1,
                           "url": f"{VOX}/movies/{slug}#showtimes"})
+        # Our branch may also have added a movie to a day it already had open. VOX doesn't
+        # say so on the pages we may read, so these are passed on as a "maybe".
+        inferred = {slug for slug, _, _ in found}
+        for slug, title, days in elsewhere:
+            if days & branch_days and slug not in inferred:
+                films.append({"id": slug, "title": title, "maybe": True, "days": dict.fromkeys(sorted(days & branch_days)),
+                              "url": f"{VOX}/movies/{slug}#showtimes"})
     if broken:
         log(f"VOX: {len(broken)} of {len(slugs)} movie pages did not load: {broken[0]}")
         if len(broken) > len(slugs) / 2:
@@ -356,6 +364,15 @@ def describe_seats(film, days, first_time):
     return "\n".join(lines + ["", film["url"]])
 
 
+def describe_maybe(film):
+    days = [nice_day(day) for day in film["days"]]
+    more = f" and {len(days) - 5} more" if len(days) > 5 else ""
+    return "\n".join(["🤔 MIGHT BE AT ALMAZA", f"🎬 {film['title']}",
+                      "It's showing at another VOX branch, on days Almaza is open too. "
+                      "I can't tell if Almaza has it, so open the link and tap one of these days to check.",
+                      f"📅 {', '.join(days[:5])}{more}", "", VOX_BRANCH_PAGE])
+
+
 def new_days(films, known_days, new_ids):
     """Yield (day, whether the whole day is new, movies to announce) for each day with news.
 
@@ -449,8 +466,9 @@ def cmd_check(resend=False):
     all_full = state.setdefault("full", {})      # {cinema: {movie id: {days with nothing bookable, last "seats again" ping}}}
     all_opened = state.setdefault("opened", {})  # {cinema: {movie id: [days that have been on sale]}}
     blips = state.setdefault("blips", {})        # {cinema: last time all of it wrongly showed as full}
+    all_maybes = state.setdefault("maybes", {})  # {cinema: {movie id: last time it was there}}
     failures = state.setdefault("failures", {})
-    for old in (seen, all_days, all_full, all_opened, blips, failures):       # drop cinemas that are no longer watched
+    for old in (seen, all_days, all_full, all_opened, blips, all_maybes, failures):       # drop cinemas that are no longer watched
         for name in set(old) - set(CHECKS):
             del old[name]
     now = time.time()
@@ -485,6 +503,8 @@ def cmd_check(resend=False):
                     log(f"could not send warning: {send_error}")
             continue
         failures[name] = 0
+        maybes = [film for film in films if film.get("maybe")]
+        films = [film for film in films if not film.get("maybe")]
         ids = {film["id"] for film in films}
 
         # New movies.
@@ -501,6 +521,17 @@ def cmd_check(resend=False):
         for film in films:
             if film["id"] in new_ids and try_send(name, film["title"], describe(film)):
                 known[film["id"]] = now
+                save_json(STATE_FILE, state)
+
+        # Movies that might be here: one message each, unless you were already told they are here.
+        told = {slug: last for slug, last in all_maybes.get(name, {}).items() if now - last < FORGET_AFTER_DAYS * 86400}
+        all_maybes[name] = told
+        for film in maybes:
+            if film["id"] in told:
+                if now - told[film["id"]] > 86400:
+                    told[film["id"]] = now
+            elif film["id"] not in known and try_send(name, f"{film['title']} (maybe)", describe_maybe(film)):
+                told[film["id"]] = now
                 save_json(STATE_FILE, state)
 
         # Movies that were listed with nothing bookable and now can be booked.
@@ -589,7 +620,7 @@ def cmd_demo():
 
     for name, check in CHECKS.items():
         try:
-            films = check()
+            films = [film for film in check() if not film.get("maybe")]
         except Exception as error:
             broken.append(name)
             print(f"\n=== {name}: COULD NOT READ IT: {error}")
