@@ -504,7 +504,9 @@ def cmd_check(resend=False):
                     failures[name] -= 1  # try the warning again next time
                     log(f"could not send warning: {send_error}")
             continue
-        failures[name] = 0
+        warned = failures.get(name, 0) >= WARN_AFTER_FAILURES
+        if not warned:
+            failures[name] = 0
         ids = {film["id"] for film in films}
 
         # New movies.
@@ -561,7 +563,7 @@ def cmd_check(resend=False):
                     entry["pinged"] = now
                     entry["days"] = [day for day in entry["days"] if day not in back]
             unbookable = {day for day, count in film["days"].items()
-                          if count == 0 and not (blip and day in on_sale)}
+                          if count == 0 and day >= today and not (blip and day in on_sale)}
             entry["days"] = sorted({day for day in entry["days"] if day >= today} | unbookable)
             on_sale |= {day for day, count in film["days"].items() if count != 0 and day not in entry["days"]}
             if not entry["days"] and now - entry["pinged"] >= SEATS_AGAIN_HOURS * 3600:
@@ -580,6 +582,13 @@ def cmd_check(resend=False):
                 continue
             days[day] = sorted(set(days.get(day, [])) | {f["id"] for f in films if day in f["days"]})
             save_json(STATE_FILE, state)
+        if warned:   # after the alerts, so it never holds them up
+            try:
+                send(config, f"✅ I can read {name} again. If anything opened while I couldn't, "
+                             "you'll get it as usual.")
+                failures[name] = 0
+            except Exception as error:   # the count is kept, so this is tried again next time
+                log(f"{name}: could not say it is working again: {error}")
         log(f"{name}: OK, {len(films)} movies listed, {sum(f['full'] for f in films)} not bookable, {len(new_ids)} new")
 
     message = silent = None
