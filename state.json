@@ -59,8 +59,8 @@
     }
   },
   "failures": {
-    "Scene CFC": 11,
-    "Scene District 5": 11,
+    "Scene CFC": 0,
+    "Scene District 5": 12,
     "VOX Almaza": 0
   },
   "heartbeat": 1798589712.346392,
