@@ -14,8 +14,8 @@
       "the-angry-birds-movie-3": 1798553353.5685246,
       "the-angry-birds-movie-3-arabic": 1798553353.5685246,
       "bts-world-tour-arirang-in-jakarta-live-viewing": 1798543391.8404222,
-      "king-hindi": 1798546092.7903323,
-      "al-deif-11-arabic": 1798546092.7903323,
+      "king-hindi": 1798632503.773307,
+      "al-deif-11-arabic": 1798632503.773307,
       "mamsous-arabic": 1798560492.1670208
     },
     "Scene CFC": {
@@ -59,8 +59,8 @@
     }
   },
   "failures": {
-    "Scene CFC": 12,
-    "Scene District 5": 10,
+    "Scene CFC": 13,
+    "Scene District 5": 11,
     "VOX Almaza": 0
   },
   "heartbeat": 1798589712.346392,
