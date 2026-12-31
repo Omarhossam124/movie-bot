@@ -376,7 +376,14 @@
       }
     },
     "Scene CFC": {},
-    "Scene District 5": {}
+    "Scene District 5": {
+      "matloub-aelyan": {
+        "days": [
+          "2026-12-31"
+        ],
+        "pinged": 0
+      }
+    }
   },
   "opened": {
     "Scene CFC": {
